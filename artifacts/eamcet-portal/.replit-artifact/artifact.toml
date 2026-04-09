@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "EAMCET Prep Portal"
+version = "1.0.0"
+id = "artifacts/eamcet-portal"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24349
+
+[services.development]
+run = "pnpm --filter @workspace/eamcet-portal run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/eamcet-portal", "run", "build" ]
+publicDir = "artifacts/eamcet-portal/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24349"
+BASE_PATH = "/"

@@ -1,0 +1,259 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: questions
+    description: EAMCET question bank
+  - name: sessions
+    description: Student test sessions
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /questions:
+    get:
+      operationId: listQuestions
+      tags: [questions]
+      summary: Get all questions
+      responses:
+        "200":
+          description: List of questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+
+  /questions/stats:
+    get:
+      operationId: getQuestionStats
+      tags: [questions]
+      summary: Get question bank stats (topics, difficulty breakdown)
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionStats"
+
+  /sessions:
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Save a completed test session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionBody"
+      responses:
+        "201":
+          description: Session saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{sessionId}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get a specific session with full report
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session with report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionReport"
+        "404":
+          description: Session not found
+
+  /sessions/student/{studentId}:
+    get:
+      operationId: getStudentSessions
+      tags: [sessions]
+      summary: Get all sessions for a student
+      parameters:
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Question:
+      type: object
+      properties:
+        question_id:
+          type: string
+        actual_question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correct_answer:
+          type: integer
+        subject:
+          type: string
+        topic:
+          type: string
+        difficulty_tag:
+          type: string
+      required:
+        - question_id
+        - actual_question
+        - options
+        - correct_answer
+        - subject
+        - topic
+        - difficulty_tag
+
+    QuestionStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        by_difficulty:
+          type: object
+          additionalProperties:
+            type: integer
+        by_topic:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+        - total
+        - by_difficulty
+        - by_topic
+
+    QuestionResponse:
+      type: object
+      properties:
+        question_id:
+          type: string
+        selected_option:
+          type: integer
+        is_correct:
+          type: boolean
+        time_taken_seconds:
+          type: integer
+      required:
+        - question_id
+        - selected_option
+        - is_correct
+        - time_taken_seconds
+
+    CreateSessionBody:
+      type: object
+      properties:
+        test_session_id:
+          type: string
+        student_id:
+          type: string
+        total_score:
+          type: integer
+        total_time_seconds:
+          type: integer
+        responses:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionResponse"
+      required:
+        - test_session_id
+        - student_id
+        - total_score
+        - total_time_seconds
+        - responses
+
+    Session:
+      type: object
+      properties:
+        test_session_id:
+          type: string
+        student_id:
+          type: string
+        total_score:
+          type: integer
+        total_time_seconds:
+          type: integer
+        responses:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionResponse"
+      required:
+        - test_session_id
+        - student_id
+        - total_score
+        - total_time_seconds
+        - responses
+
+    SessionReport:
+      type: object
+      properties:
+        session:
+          $ref: "#/components/schemas/Session"
+        accuracy_percent:
+          type: number
+        avg_time_per_question:
+          type: number
+        strong_topics:
+          type: array
+          items:
+            type: string
+        weak_topics:
+          type: array
+          items:
+            type: string
+      required:
+        - session
+        - accuracy_percent
+        - avg_time_per_question
+        - strong_topics
+        - weak_topics
